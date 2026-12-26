@@ -717,9 +717,11 @@ static void cnss_sdio_wlan_removed(struct sdio_func *func)
 	cnss_pdata->cnss_sdio_info.func = NULL;
 	cnss_pdata->cnss_sdio_info.id = NULL;
 }
-#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT)
+#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT) || defined (CONFIG_SEC_GTS210VEWIFI_PROJECT)
 static int __cnss_set_mmc_keep_power_flag(struct sdio_func *func)
 {
+	if (!func)
+		return 0;
        return sdio_set_host_pm_flags(func, MMC_PM_KEEP_POWER);
 }
 #endif /*CONFIG_SEC_GTS28VEWIFI_PROJECT*/
@@ -729,7 +731,7 @@ static int cnss_sdio_wlan_suspend(struct device *dev)
 {
 	struct cnss_sdio_wlan_driver *wdrv;
 	int error = 0;
-#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT)
+#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT) || defined (CONFIG_SEC_GTS210VEWIFI_PROJECT)
 	struct sdio_func *func = NULL;
 #endif /*CONFIG_SEC_GTS28VEWIFI_PROJECT*/
 
@@ -745,7 +747,7 @@ static int cnss_sdio_wlan_suspend(struct device *dev)
 		/* This can happen when no wlan driver loaded (no register to
 		 * platform driver).
 		 */
-#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT)
+#if defined (CONFIG_SEC_GTS28VEWIFI_PROJECT) || defined (CONFIG_SEC_GTS210VEWIFI_PROJECT)
 		func = cnss_pdata->cnss_sdio_info.func;
         error = __cnss_set_mmc_keep_power_flag(func);
         pr_debug("%s: wlan driver not registered error:%d\n",__func__, error);

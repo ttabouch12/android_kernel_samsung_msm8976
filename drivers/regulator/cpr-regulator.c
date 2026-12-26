@@ -415,6 +415,14 @@ static DEFINE_MUTEX(cpr_regulator_list_mutex);
 static LIST_HEAD(cpr_regulator_list);
 
 module_param_named(debug_enable, cpr_debug_enable, int, S_IRUGO | S_IWUSR);
+
+/* T813TUNE: runtime undervolt, quotient units removed from the CPR target per corner */
+#define UV_MAX_CORNERS 16
+#define UV_MAX_QUOT 400
+static int cpr_uv_apc0[UV_MAX_CORNERS];
+static int cpr_uv_apc1[UV_MAX_CORNERS];
+module_param_array_named(uv_apc0, cpr_uv_apc0, int, NULL, S_IRUGO | S_IWUSR);
+module_param_array_named(uv_apc1, cpr_uv_apc1, int, NULL, S_IRUGO | S_IWUSR);
 #define cpr_debug(cpr_vreg, message, ...) \
 	do { \
 		if (cpr_debug_enable & CPR_DEBUG_MASK_API) \
@@ -684,6 +692,20 @@ static void cpr_corner_save(struct cpr_regulator *cpr_vreg, int corner)
 		cpr_read(cpr_vreg, REG_RBIF_IRQ_EN(cpr_vreg->irq_line));
 }
 
+static int cpr_uv_quot(struct cpr_regulator *cpr_vreg, int corner)
+{
+	const char *name = cpr_vreg->rdesc.name;
+	int q = 0;
+
+	if (corner < 0 || corner >= UV_MAX_CORNERS || !name)
+		return 0;
+	if (!strcmp(name, "apc0_corner"))
+		q = ACCESS_ONCE(cpr_uv_apc0[corner]);
+	else if (!strcmp(name, "apc1_corner"))
+		q = ACCESS_ONCE(cpr_uv_apc1[corner]);
+	return clamp(q, 0, UV_MAX_QUOT);
+}
+
 static void cpr_corner_restore(struct cpr_regulator *cpr_vreg, int corner)
 {
 	u32 gcnt, ctl, irq, ro_sel, step_quot;
@@ -692,7 +714,8 @@ static void cpr_corner_restore(struct cpr_regulator *cpr_vreg, int corner)
 
 	ro_sel = cpr_vreg->cpr_fuse_ro_sel[fuse_corner];
 	gcnt = cpr_vreg->gcnt | (cpr_vreg->cpr_fuse_target_quot[fuse_corner] -
-					cpr_vreg->quot_adjust[corner]);
+					cpr_vreg->quot_adjust[corner] -
+					cpr_uv_quot(cpr_vreg, corner));
 
 	/* Program the step quotient and idle clocks */
 	step_quot = ((cpr_vreg->idle_clocks & RBCPR_STEP_QUOT_IDLE_CLK_MASK)

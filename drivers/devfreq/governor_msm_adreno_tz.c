@@ -176,6 +176,31 @@ static int tz_init(struct devfreq_msm_adreno_tz_data *priv,
 	return ret;
 }
 
+/* ---- t813: Adreno idler ---- */
+static bool adreno_idler_active = true;
+module_param(adreno_idler_active, bool, 0644);
+static unsigned long idleworkload = 5000;	/* busy us per sample considered idle */
+module_param(idleworkload, ulong, 0644);
+static unsigned int idlewait = 15;		/* consecutive idle samples before forcing min */
+module_param(idlewait, uint, 0644);
+static unsigned int idlecount;
+static int adreno_idler(struct devfreq_dev_status *stats, struct devfreq *devfreq, unsigned long *freq)
+{
+	int i; unsigned long fmin = ULONG_MAX;
+	if (!adreno_idler_active)
+		return 0;
+	if (stats->busy_time < idleworkload) {
+		if (idlecount < idlewait) { idlecount++; return 0; }
+		for (i = 0; i < devfreq->profile->max_state; i++)
+			if (devfreq->profile->freq_table[i] && devfreq->profile->freq_table[i] < fmin)
+				fmin = devfreq->profile->freq_table[i];
+		if (fmin != ULONG_MAX) { *freq = fmin; return 1; }
+	} else {
+		idlecount = 0;
+	}
+	return 0;
+}
+
 static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq,
 				u32 *flag)
 {
@@ -196,6 +221,9 @@ static int tz_get_target_freq(struct devfreq *devfreq, unsigned long *freq,
 	*freq = stats.current_frequency;
 	priv->bin.total_time += stats.total_time;
 	priv->bin.busy_time += stats.busy_time;
+
+	if (adreno_idler(&stats, devfreq, freq))
+		return 0;	/* t813: idler forced min freq */
 
 	/*
 	 * Do not waste CPU cycles running this algorithm if

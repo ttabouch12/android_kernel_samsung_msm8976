@@ -1434,6 +1434,7 @@ void __sec_debug_task_sched_log(int cpu, struct task_struct *task,
 {
 	unsigned i;
 
+	return; /* t813: hot-path debug log disabled */
 	if (!secdbg_log)
 		return;
 
@@ -1471,6 +1472,7 @@ void sec_debug_timer_log(unsigned int type, int int_lock, void *fn)
 	int cpu = smp_processor_id();
 	unsigned i;
 
+	return; /* t813: hot-path debug log disabled */
 	if (!secdbg_log)
 		return;
 
@@ -1508,6 +1510,7 @@ void sec_debug_irq_sched_log(unsigned int irq, void *fn, int en)
 	int cpu = smp_processor_id();
 	unsigned i;
 
+	return; /* t813: hot-path debug log disabled */
 	if (!secdbg_log)
 		return;
 
@@ -1527,6 +1530,7 @@ void sec_debug_irq_enterexit_log(unsigned int irq,
 	int cpu = smp_processor_id();
 	unsigned i;
 
+	return; /* t813: hot-path debug log disabled */
 	if (!secdbg_log)
 		return;
 

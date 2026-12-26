@@ -25,6 +25,7 @@
  * to the Linux Foundation.
  */
 
+#include <linux/module.h>
 #include <linux/firmware.h>
 #include "ol_if_athvar.h"
 #include "ol_fw.h"
@@ -2780,6 +2781,10 @@ u_int8_t ol_get_number_of_peers_supported(struct ol_softc *scn)
 #ifdef HIF_SDIO
 
 /*Setting SDIO block size, mbox ISR yield limit for SDIO based HIF*/
+
+static int wlan_chip_nosleep;
+module_param_named(chip_nosleep, wlan_chip_nosleep, int, 0644);
+
 static A_STATUS
 ol_sdio_extra_initialization(struct ol_softc *scn)
 {
@@ -2833,7 +2838,8 @@ ol_sdio_extra_initialization(struct ol_softc *scn)
 			}
 		}
 
-#ifdef CONFIG_DISABLE_SLEEP_BMI_OPTION
+		if (wlan_chip_nosleep) {
+		u_int32_t value = 0;
 
 		printk("%s: prevent ROME from sleeping\n",__func__);
 		BMIReadSOCRegister(scn->hif_hdl,
@@ -2848,7 +2854,7 @@ ol_sdio_extra_initialization(struct ol_softc *scn)
 			MBOX_BASE_ADDRESS + LOCAL_SCRATCH_OFFSET,
 			value,
 			scn);
-#endif
+		}
 		status = BMIReadMemory(scn->hif_hdl,
 				HOST_INTEREST_ITEM_ADDRESS(scn->target_type,
 				hi_acs_flags),

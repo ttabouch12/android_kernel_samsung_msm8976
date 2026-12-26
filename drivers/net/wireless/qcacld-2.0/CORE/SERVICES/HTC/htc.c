@@ -35,6 +35,10 @@
 #include <vos_getBin.h>
 #include "epping_main.h"
 #include "htc_api.h"
+#include <linux/module.h>
+
+static int htc_rx_bundle = HTC_MAX_MSG_PER_BUNDLE_RX;
+module_param_named(rx_bundle, htc_rx_bundle, int, 0644);
 
 #define MAX_HTC_RX_BUNDLE  2
 
@@ -701,7 +705,7 @@ A_STATUS HTCStart(HTC_HANDLE HTCHandle)
 
 #if defined(HIF_SDIO) || defined(HIF_USB)
 #if ENABLE_BUNDLE_RX
-        if (HTC_ENABLE_BUNDLE(target)) {
+        if (HTC_ENABLE_BUNDLE(target) && htc_rx_bundle > 0) {
             pSetupComp->SetupFlags |=
                 HTC_SETUP_COMPLETE_FLAGS_ENABLE_BUNDLE_RECV;
 
@@ -710,7 +714,8 @@ A_STATUS HTCStart(HTC_HANDLE HTCHandle)
 #endif /* ENABLE_BUNDLE_RX */
 #endif
 
-        pSetupComp->MaxMsgsPerBundledRecv = HTC_MAX_MSG_PER_BUNDLE_RX;
+        pSetupComp->MaxMsgsPerBundledRecv =
+                clamp(htc_rx_bundle, 0, HTC_MAX_MSG_PER_BUNDLE_RX);
 
         SET_HTC_PACKET_INFO_TX(pSendPacket,
                                NULL,

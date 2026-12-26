@@ -313,6 +313,10 @@ static DEFINE_MUTEX(cpr2_gfx_regulator_list_mutex);
 static LIST_HEAD(cpr2_gfx_regulator_list);
 
 module_param_named(debug_enable, cpr_debug_enable, int, S_IRUGO | S_IWUSR);
+
+/* T813TUNE: runtime GPU undervolt */
+static int gfx_uv_permille;
+module_param_named(uv_permille, gfx_uv_permille, int, S_IRUGO | S_IWUSR);
 #define cpr_debug(cpr_vreg, message, ...) \
 	do { \
 		if (cpr_debug_enable & CPR_DEBUG_MASK_API) \
@@ -558,7 +562,9 @@ static void cpr_corner_restore(struct cpr2_gfx_regulator *cpr_vreg, int corner)
 	/* Program the target quotient value and gate count of all ROs */
 	for (i = 0; i < cpr_vreg->ro_count; i++) {
 		gcnt = cpr_vreg->gcnt
-				| (cpr_vreg->cpr_target_quot[corner][i]);
+				| (cpr_vreg->cpr_target_quot[corner][i] *
+				(1000 - clamp(ACCESS_ONCE(gfx_uv_permille),
+					      0, 150)) / 1000);
 		cpr_write(cpr_vreg, REG_RBCPR_GCNT_TARGET(i), gcnt);
 	}
 

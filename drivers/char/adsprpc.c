@@ -1998,6 +1998,8 @@ static int fastrpc_device_open(struct inode *inode, struct file *filp)
 		return err;
 
 	filp->private_data = fl;
+	mutex_init(&fl->internal_map_mutex);
+	mutex_init(&fl->map_mutex);
 
 	mutex_lock(&me->smd_mutex);
 
@@ -2041,8 +2043,6 @@ static int fastrpc_device_open(struct inode *inode, struct file *filp)
 						me->channel[cid].ssrcount;
 		}
 	}
-	mutex_init(&fl->internal_map_mutex);
-	mutex_init(&fl->map_mutex);
 	spin_lock(&me->hlock);
 	hlist_add_head(&fl->hn, &me->drivers);
 	spin_unlock(&me->hlock);

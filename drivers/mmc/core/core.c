@@ -3882,6 +3882,15 @@ void mmc_start_host(struct mmc_host *host)
 		mmc_power_off(host);
 	else
 		mmc_power_up(host);
+	/* T813TUNE: real power cycle for the soldered Wi-Fi chip after a warm reboot */
+	if ((host->caps & MMC_CAP_NONREMOVABLE) &&
+	    !strcmp(mmc_hostname(host), "mmc2")) {
+		mmc_power_off(host);
+		msleep(60);
+		mmc_power_up(host);
+		msleep(60);
+		pr_info("%s: wlan chip power cycled\n", mmc_hostname(host));
+	}
 	mmc_release_host(host);
 	mmc_detect_change(host, 0);
 }

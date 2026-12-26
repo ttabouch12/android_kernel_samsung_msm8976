@@ -10,6 +10,7 @@
 /* inode in-kernel data */
 
 struct shmem_inode_info {
+	unsigned int		seals;		/* shmem seals */
 	spinlock_t		lock;
 	unsigned long		flags;
 	unsigned long		alloced;	/* data pages alloced to file */
@@ -53,6 +54,7 @@ extern void shmem_unlock_mapping(struct address_space *mapping);
 extern struct page *shmem_read_mapping_page_gfp(struct address_space *mapping,
 					pgoff_t index, gfp_t gfp_mask);
 extern void shmem_truncate_range(struct inode *inode, loff_t start, loff_t end);
+extern int shmem_fcntl(struct file *file, unsigned int cmd, unsigned long arg);
 extern int shmem_unuse(swp_entry_t entry, struct page *page);
 
 static inline struct page *shmem_read_mapping_page(
